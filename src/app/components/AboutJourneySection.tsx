@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -9,7 +9,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 type JourneyItem = {
   id: string;
   index: string;
-  category: "story" | "experience";
   title: string;
   subtitle: string;
   description: string;
@@ -18,64 +17,58 @@ type JourneyItem = {
   nodeXPct: number;           // exact x% of container (varies for "random" feel)
 };
 
+// ─── Palette (site blue, matches the other sections) ───────────────────────────
+const ACCENT = "#58a6ff";   // site blue
+const ACCENT_2 = "#d2a8ff"; // soft lavender
+
 // ─── Content ──────────────────────────────────────────────────────────────────
+// Who I am — one statement; accent segments are highlighted in green.
+const STATEMENT: { text: string; accent?: boolean }[] = [
+  { text: "Born in 2007, writing code since 2023. I build" },
+  { text: "both sides of the stack", accent: true },
+  { text: "— React, Next.js and Node.js up front, MongoDB, REST APIs and TypeScript behind — and" },
+  { text: "the cloud it runs on:", accent: true },
+  { text: "AWS, Docker, CI/CD and Linux. One person," },
+  { text: "the whole pipeline.", accent: true },
+];
+
+// Where I've been — chronological by start date.
 // nodeSide = where the dot sits; card is always on the OPPOSITE side.
 const journeyItems: JourneyItem[] = [
   {
-    id: "s1", index: "01", category: "story",
-    title: "Background", subtitle: "Who I Am",
-    description: "Born in 2007. Discovered code in 2023 and never stopped. Building has been the constant — from tiny scripts to full production systems deployed on the cloud.",
-    tags: [],
-    nodeSide: "right", nodeXPct: 73,
-  },
-  {
-    id: "s2", index: "02", category: "story",
-    title: "Full-Stack", subtitle: "What I Build",
-    description: "Both sides of the stack. React, Next.js, Three.js, and Node.js on the front. MongoDB, REST APIs, and TypeScript on the back. One person, the whole pipeline.",
-    tags: ["React", "Next.js", "Node.js", "Three.js", "TypeScript"],
-    nodeSide: "left", nodeXPct: 27,
-  },
-  {
-    id: "s3", index: "03", category: "story",
-    title: "Cloud & DevOps", subtitle: "How I Scale",
-    description: "The infrastructure layer. AWS, Docker, Firebase, CI/CD pipelines, and Linux. I design and maintain systems that scale — because great products need rock-solid foundations.",
-    tags: ["AWS", "Docker", "Firebase", "Linux", "CI/CD"],
-    nodeSide: "right", nodeXPct: 76,
-  },
-  {
-    id: "e1", index: "04", category: "experience",
+    id: "e1", index: "01",
     title: "CS Academy, Erode", subtitle: "2018 — 2025",
     description: "Schooling. Completed secondary education with a core focus on computer science, physics, and mathematics.",
     tags: ["High School", "Basic Coding", "CS Foundations"],
-    nodeSide: "left", nodeXPct: 24,
+    nodeSide: "right", nodeXPct: 73,
   },
   {
-    id: "e2", index: "05", category: "experience",
-    title: "VIT Chennai", subtitle: "2025 — 2029",
-    description: "B.Tech in Computer Science Engineering. Active member of the coding club, organising hackathons, and shipping portals.",
-    tags: ["Computer Science", "Algorithms", "Java", "Web Dev"],
-    nodeSide: "right", nodeXPct: 71,
-  },
-  {
-    id: "e3", index: "06", category: "experience",
-    title: "IIT Madras", subtitle: "2025 — 2029",
-    description: "Bachelor of Science, Data Science and Applications. Pursuing core data science, machine learning workflows, and database architectures.",
-    tags: ["Data Science", "ML", "Python", "SQL"],
-    nodeSide: "left", nodeXPct: 28,
-  },
-  {
-    id: "e4", index: "07", category: "experience",
+    id: "e4", index: "02",
     title: "Microsoft Innovations Club", subtitle: "Oct 2024 — Present",
     description: "Web Development Lead at VIT Chennai. Led architecture and development of the official website, admin portal, and event systems.",
     tags: ["React", "Next.js", "Firebase", "Leadership"],
-    nodeSide: "right", nodeXPct: 74,
+    nodeSide: "left", nodeXPct: 27,
   },
   {
-    id: "e5", index: "08", category: "experience",
+    id: "e2", index: "03",
+    title: "VIT Chennai", subtitle: "2025 — 2029",
+    description: "B.Tech in Computer Science Engineering. Active member of the coding club, organising hackathons, and shipping portals.",
+    tags: ["Computer Science", "Algorithms", "Java", "Web Dev"],
+    nodeSide: "right", nodeXPct: 75,
+  },
+  {
+    id: "e3", index: "04",
+    title: "IIT Madras", subtitle: "2025 — 2029",
+    description: "Bachelor of Science, Data Science and Applications. Pursuing core data science, machine learning workflows, and database architectures.",
+    tags: ["Data Science", "ML", "Python", "SQL"],
+    nodeSide: "left", nodeXPct: 25,
+  },
+  {
+    id: "e5", index: "05",
     title: "Turfingo", subtitle: "Dec 2025 — Present",
     description: "SDE Intern. Designed and developed multiple full-stack applications with responsive UI, auth, and multi-cloud deployments.",
     tags: ["React", "Next.js", "MongoDB", "MySQL", "Firebase"],
-    nodeSide: "left", nodeXPct: 26,
+    nodeSide: "right", nodeXPct: 72,
   },
 ];
 
@@ -83,7 +76,7 @@ const journeyItems: JourneyItem[] = [
 // Builds a smooth S/zigzag cubic-bezier path through all node points.
 // viewBox width = SVG_W, height = numItems * ROW_H
 const SVG_W = 1000;
-const ROW_H = 340; // CSS px per row (also SVG units — 1:1 in y axis)
+const ROW_H = 320; // CSS px per row (also SVG units — 1:1 in y axis)
 const TOTAL_H = journeyItems.length * ROW_H;
 
 function buildPath(): string {
@@ -119,7 +112,6 @@ export default function AboutJourneySection() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
-  const [activeFilter, setActiveFilter] = useState<"all" | "story" | "experience">("all");
 
   useGSAP(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -142,6 +134,15 @@ export default function AboutJourneySection() {
       },
     });
 
+    // ── Statement words light up as you read down ───────────────────────────
+    gsap.fromTo(".about-word",
+      { opacity: 0.18 },
+      {
+        opacity: 1, stagger: 0.1, ease: "none",
+        scrollTrigger: { trigger: ".about-statement", start: "top 78%", end: "bottom 45%", scrub: true },
+      }
+    );
+
     // ── Per-row reveal animations ─────────────────────────────────────────────
     const rows = gsap.utils.toArray<HTMLElement>(".journey-row");
     rows.forEach((row) => {
@@ -150,7 +151,7 @@ export default function AboutJourneySection() {
       const ghost = row.querySelector(".journey-ghost");
       const nodeIsRight = row.dataset.nodeSide === "right";
       // Card is on opposite side from node
-      const cardFromX = nodeIsRight ? -55 : 55;
+      const cardFromX = nodeIsRight ? -20 : 20;
 
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -179,25 +180,29 @@ export default function AboutJourneySection() {
     });
   }, { scope: sectionRef });
 
+
+  // Dark sheet slides up over the end of the hero: it overlaps the hero by
+  // the corner radius, so the rounded corners reveal cream behind them.
   return (
     <section
       id="about"
       ref={sectionRef}
-      className="relative w-full bg-[#09090b] text-[#f0ede8] py-28 md:py-36 overflow-hidden"
+      className="relative z-10 -mt-6 md:-mt-8 w-full rounded-t-[24px] md:rounded-t-[32px] bg-[#09090b] text-[#f0ede8] py-28 md:py-36 overflow-hidden shadow-[0_-24px_60px_rgba(0,0,0,0.18)]"
     >
-      {/* Ambient center glow */}
+
+      {/* Ambient centre glow */}
       <div
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60vw] h-[60vw] rounded-full pointer-events-none"
-        style={{ background: "radial-gradient(circle, rgba(88,166,255,0.04) 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, rgba(88,166,255,0.035) 0%, transparent 70%)" }}
       />
 
       <div className="max-w-[1200px] mx-auto px-6 md:px-16 relative z-10">
 
         {/* ── Section header ──────────────────────────────────────────────────── */}
-        <div className="flex flex-col items-center text-center mb-24">
+        <div className="flex flex-col items-center text-center mb-14 md:mb-20">
           <p
-            className="text-[#58a6ff] text-[10px] font-bold tracking-[0.3em] uppercase mb-4"
-            style={{ fontFamily: "'JetBrains Mono', monospace" }}
+            className="text-[11px] font-bold tracking-[0.3em] uppercase mb-4"
+            style={{ fontFamily: "'JetBrains Mono', monospace", color: ACCENT }}
           >
             [02] Story &amp; Journey
           </p>
@@ -210,24 +215,33 @@ export default function AboutJourneySection() {
           >
             Who I Am &amp; Where I&apos;ve Been
           </h2>
-
-          {/* Category filter tabs */}
-          <div className="flex gap-2 mt-8 p-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
-            {(["all", "story", "experience"] as const).map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveFilter(cat)}
-                className={`px-5 py-2 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 cursor-pointer ${
-                  activeFilter === cat
-                    ? "bg-[#58a6ff] text-[#09090b] shadow-lg shadow-blue-500/20"
-                    : "text-white/60 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                {cat === "all" ? "All Milestones" : cat === "story" ? "Core Story" : "Education & Work"}
-              </button>
-            ))}
-          </div>
         </div>
+
+        {/* ── Who I am: one statement ────────────────────────────────────────── */}
+        <p
+          className="about-statement font-serif max-w-[820px] mx-auto text-center mb-24 md:mb-32"
+          style={{ fontSize: "clamp(21px, 2.4vw, 34px)", lineHeight: 1.35 }}
+        >
+          {STATEMENT.flatMap((seg, si) =>
+            seg.text.split(" ").map((word, wi) => (
+              <span
+                key={`${si}-${wi}`}
+                className="about-word"
+                style={seg.accent ? { color: ACCENT } : undefined}
+              >
+                {word}{" "}
+              </span>
+            ))
+          )}
+        </p>
+
+        {/* ── Where I've been: the journey ────────────────────────────────────── */}
+        <p
+          className="text-center text-[11px] tracking-[0.3em] uppercase text-[#f0ede8]/45 mb-6"
+          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+        >
+          — The Journey —
+        </p>
 
         <div id="about-story">
           {/* ── Desktop timeline ────────────────────────────────────────────────── */}
@@ -245,9 +259,9 @@ export default function AboutJourneySection() {
             >
               <defs>
                 <linearGradient id="zigGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#58a6ff" />
-                  <stop offset="50%" stopColor="#d2a8ff" />
-                  <stop offset="100%" stopColor="#3fb950" />
+                  <stop offset="0%" stopColor="#f0ede8" />
+                  <stop offset="45%" stopColor={ACCENT_2} />
+                  <stop offset="100%" stopColor={ACCENT} />
                 </linearGradient>
               </defs>
 
@@ -255,7 +269,7 @@ export default function AboutJourneySection() {
               <path
                 d={PATH_D}
                 fill="none"
-                stroke="rgba(240,237,232,0.05)"
+                stroke="rgba(240,237,232,0.07)"
                 strokeWidth="2"
                 strokeLinecap="round"
               />
@@ -268,7 +282,7 @@ export default function AboutJourneySection() {
                 stroke="url(#zigGrad)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
-                style={{ filter: "drop-shadow(0 0 5px rgba(88,166,255,0.6))" }}
+                style={{ filter: "drop-shadow(0 0 5px rgba(88,166,255,0.55))" }}
               />
             </svg>
 
@@ -293,7 +307,7 @@ export default function AboutJourneySection() {
                       fontFamily: "'Bebas Neue', sans-serif",
                       fontSize: "clamp(90px, 13vw, 180px)",
                       lineHeight: 1,
-                      color: "rgba(240,237,232,0.045)",
+                      color: "rgba(240,237,232,0.07)",
                       opacity: 0,
                     }}
                   >
@@ -302,12 +316,13 @@ export default function AboutJourneySection() {
 
                   {/* ── Node dot (sits exactly on the path kink) ───────────── */}
                   <div
-                    className="journey-dot absolute z-20 w-4 h-4 rounded-full border-2 border-[#58a6ff] bg-[#09090b]"
+                    className="journey-dot absolute z-20 w-4 h-4 rounded-full border-2 bg-[#09090b]"
                     style={{
                       left: `${item.nodeXPct}%`,
                       top: "50%",
                       transform: "translate(-50%, -50%)",
-                      boxShadow: "0 0 16px rgba(88,166,255,0.8), 0 0 4px rgba(88,166,255,0.4)",
+                      borderColor: ACCENT,
+                      boxShadow: "0 0 16px rgba(88,166,255,0.7), 0 0 4px rgba(88,166,255,0.4)",
                       opacity: 0,
                     }}
                   />
@@ -323,60 +338,7 @@ export default function AboutJourneySection() {
                       opacity: 0,
                     }}
                   >
-                    <div className="group bg-white/[0.025] border border-white/[0.06] rounded-2xl p-6 md:p-8 hover:bg-white/[0.04] transition-colors duration-300 backdrop-blur-sm">
-
-                      {/* Category badge */}
-                      <span
-                        className="text-[9px] font-bold tracking-[0.28em] text-white/30 uppercase block mb-4"
-                        style={{ fontFamily: "'JetBrains Mono', monospace" }}
-                      >
-                        {item.category === "story" ? "— About" : "— Journey"}
-                      </span>
-
-                      {/* Title */}
-                      <h3
-                        className="text-white leading-none mb-1 group-hover:text-[#58a6ff] transition-colors duration-300"
-                        style={{
-                          fontFamily: "'Bebas Neue', sans-serif",
-                          fontSize: "clamp(28px, 3.5vw, 48px)",
-                        }}
-                      >
-                        {item.title}
-                      </h3>
-
-                      {/* Subtitle */}
-                      <p
-                        className="text-white/40 mb-4"
-                        style={{ fontFamily: "'Inter', sans-serif", fontSize: "13px" }}
-                      >
-                        {item.subtitle}
-                      </p>
-
-                      <div className="w-6 h-px bg-white/10 mb-4" />
-
-                      {/* Description */}
-                      <p
-                        className="text-white/50 leading-relaxed mb-5"
-                        style={{ fontFamily: "'Inter', sans-serif", fontSize: "13.5px" }}
-                      >
-                        {item.description}
-                      </p>
-
-                      {/* Tags */}
-                      {item.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {item.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="text-[9px] text-white/35 px-2.5 py-1 rounded border border-white/10 bg-white/[0.04]"
-                              style={{ fontFamily: "'JetBrains Mono', monospace" }}
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <JourneyCard item={item} />
                   </div>
                 </div>
               );
@@ -384,67 +346,15 @@ export default function AboutJourneySection() {
           </div>
 
           {/* ── Mobile: stacked list with left border ───────────────────────────── */}
-          <div className="sm:hidden flex flex-col gap-10 border-l-2 border-white/5 pl-6">
+          <div className="sm:hidden flex flex-col gap-8 border-l-2 border-white/10 pl-6">
             {journeyItems.map((item) => (
               <div key={item.id} className="relative">
                 {/* Mobile dot */}
                 <div
-                  className="absolute -left-[30px] top-5 w-3 h-3 rounded-full border-2 border-[#58a6ff] bg-[#09090b]"
-                  style={{ boxShadow: "0 0 10px rgba(88,166,255,0.7)" }}
+                  className="absolute -left-[31px] top-7 w-3 h-3 rounded-full border-2 bg-[#09090b]"
+                  style={{ borderColor: ACCENT, boxShadow: "0 0 10px rgba(88,166,255,0.6)" }}
                 />
-
-                {/* Ghost number */}
-                <div
-                  className="absolute bottom-0 right-0 pointer-events-none select-none"
-                  style={{
-                    fontFamily: "'Bebas Neue', sans-serif",
-                    fontSize: "80px",
-                    lineHeight: 1,
-                    color: "rgba(240,237,232,0.04)",
-                  }}
-                >
-                  {item.index}
-                </div>
-
-                <div className="bg-white/[0.025] border border-white/[0.06] rounded-2xl p-5 overflow-hidden">
-                  <span
-                    className="text-[9px] font-bold tracking-[0.25em] text-white/30 uppercase block mb-3"
-                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
-                  >
-                    {item.category === "story" ? "— About" : "— Journey"}
-                  </span>
-                  <h3
-                    className="text-white leading-none mb-1"
-                    style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: "36px" }}
-                  >
-                    {item.title}
-                  </h3>
-                  <p
-                    className="text-white/40 mb-3 text-[12px]"
-                    style={{ fontFamily: "'Inter', sans-serif" }}
-                  >
-                    {item.subtitle}
-                  </p>
-                  <p
-                    className="text-white/50 text-[13px] leading-relaxed mb-4"
-                    style={{ fontFamily: "'Inter', sans-serif" }}
-                  >
-                    {item.description}
-                  </p>
-                  {item.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="text-[9px] text-white/35 px-2 py-0.5 rounded border border-white/10"
-                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <JourneyCard item={item} />
               </div>
             ))}
           </div>
@@ -452,5 +362,47 @@ export default function AboutJourneySection() {
 
       </div>
     </section>
+  );
+}
+
+// ─── Card ─────────────────────────────────────────────────────────────────────
+function JourneyCard({ item }: { item: JourneyItem }) {
+  return (
+    <div className="group relative overflow-hidden bg-white/[0.03] border border-white/10 rounded-2xl p-6 md:p-8 hover:bg-white/[0.05] hover:border-white/15 transition-colors duration-300 backdrop-blur-sm">
+      {/* Index + dates */}
+      <div
+        className="flex items-center justify-between text-[11px] tracking-[0.2em] uppercase mb-4"
+        style={{ fontFamily: "'JetBrains Mono', monospace" }}
+      >
+        <span className="text-[#f0ede8]/45">{item.index}</span>
+        <span style={{ color: ACCENT }}>{item.subtitle}</span>
+      </div>
+
+      {/* Title */}
+      <h3
+        className="leading-none mb-4 transition-colors duration-300 group-hover:text-[#58a6ff]"
+        style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: "clamp(30px, 3.5vw, 46px)" }}
+      >
+        {item.title}
+      </h3>
+
+      {/* Description */}
+      <p className="text-[15px] leading-relaxed text-[#f0ede8]/75 mb-5">{item.description}</p>
+
+      {/* Tags */}
+      {item.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {item.tags.map((tag) => (
+            <span
+              key={tag}
+              className="text-[11px] text-[#f0ede8]/65 px-2.5 py-1 rounded-md border border-white/15 bg-white/[0.04]"
+              style={{ fontFamily: "'JetBrains Mono', monospace" }}
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
