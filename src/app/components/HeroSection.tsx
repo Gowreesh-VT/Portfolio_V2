@@ -5,7 +5,6 @@ import Image from "next/image";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import HeroCanvas from "./HeroCanvas";
 import IntroOverlay from "./IntroOverlay";
 
 const slides = [
@@ -142,34 +141,41 @@ export default function HeroSection() {
 
       // Phase 0 (0→2): Hero chrome (subtitle, dots, bg-text) fades out;
       //   hero name scales up from its small hero size to the large reveal size.
-      scrollTl.to(
-        ["#hero-subtitle", "#slide-dots", "#bg-role-text"],
-        { opacity: 0, duration: 1.5, ease: "none" },
+      // Fade the wrappers, not the elements themselves — the role carousel
+      // animates those, and would otherwise bring them back mid-scroll.
+      scrollTl.fromTo(
+        ["#hero-subtitle-wrapper", "#slide-dots-wrapper", "#bg-role-text-wrapper"],
+        { opacity: 1 },
+        { opacity: 0, duration: 1.5, ease: "none", immediateRender: false },
         0
       );
-      scrollTl.to(
+      scrollTl.fromTo(
         "#hero-name",
+        { fontSize: "clamp(60px, 14vw, 200px)" },
         {
           fontSize: "clamp(68px, 18.5vw, 220px)",
           letterSpacing: "-0.01em",
           duration: 2,
           ease: "none",
+          immediateRender: false,
         },
         0
       );
 
-      // Phase 1 (2→4): Photo-clip layer fades in over the now-large name;
-      //   solid name simultaneously fades to invisible.
-      scrollTl.to(
-        "#hero-name",
-        { opacity: 0, scale: 0.96, duration: 2, ease: "none" },
-        2
-      );
+      // Phase 1 (2→4): Photo-clip layer fades in exactly over the now-large
+      //   name; the solid name only fades once it's covered, and never moves,
+      //   so the two never show as a doubled outline.
       scrollTl.fromTo(
         textPhotoRef.current,
         { opacity: 0, scale: 1 },
-        { opacity: 1, scale: 1, duration: 2, ease: "none" },
+        { opacity: 1, scale: 1, duration: 1.4, ease: "none" },
         2
+      );
+      scrollTl.fromTo(
+        "#hero-name",
+        { opacity: 1 },
+        { opacity: 0, duration: 0.6, ease: "none", immediateRender: false },
+        3.4
       );
 
       // Phase 2 (4→6.5): Photo-clip letters explode outward + portrait fades in.
@@ -228,32 +234,6 @@ export default function HeroSection() {
       <div className="sticky top-0 w-full overflow-hidden" style={{ height: "100vh" }}>
 
         <div className="absolute inset-0 -z-20" style={{ background: "#f0ede8" }} />
-        {/* Interactive 3D WebGL Constellation Canvas */}
-        <HeroCanvas />
-
-        {/* Scattered Dots */}
-        <div id="scattered-dots" className="absolute inset-0 pointer-events-none -z-10">
-          {[...Array(15)].map((_, i) => {
-            const pseudoRandom = (seed: number) => {
-              const x = Math.sin(seed) * 10000;
-              return x - Math.floor(x);
-            };
-            return (
-              <span
-                key={i}
-                className="absolute bg-current rounded-full opacity-10"
-                style={{
-                  width: `${(pseudoRandom(i + 1) * 6 + 3).toFixed(2)}px`,
-                  height: `${(pseudoRandom(i + 20) * 6 + 3).toFixed(2)}px`,
-                  top: `${(pseudoRandom(i + 40) * 100).toFixed(2)}%`,
-                  left: `${(pseudoRandom(i + 60) * 100).toFixed(2)}%`,
-                }}
-              />
-            );
-          })}
-        </div>
-
-
 
         {/* ── HERO BACKGROUND ELEMENTS (bg text, name, subtitle, dots) ─
              These live at z-1 so the photo layers (z-10+) can cover them
@@ -300,6 +280,7 @@ export default function HeroSection() {
 
           {/* Subtitle */}
           <div
+            id="hero-subtitle-wrapper"
             className="absolute left-0 right-0 flex flex-col items-center pointer-events-auto"
             style={{ top: "calc(50% + 7vw + 12px)" }}
           >
@@ -312,7 +293,10 @@ export default function HeroSection() {
           </div>
 
           {/* Slide dots */}
-          <div className="absolute bottom-0 left-0 w-full px-8 py-8 md:px-12 flex justify-center items-end pointer-events-auto">
+          <div
+            id="slide-dots-wrapper"
+            className="absolute bottom-0 left-0 w-full px-8 py-8 md:px-12 flex justify-center items-end pointer-events-auto"
+          >
             <div id="slide-dots" className="flex gap-3 items-center opacity-0 mb-20">
               {slides.map((_, index) => (
                 <button
