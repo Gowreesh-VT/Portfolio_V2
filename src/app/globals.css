@@ -46,6 +46,11 @@ body {
   overflow-x: hidden;
 }
 
+/* Returning visitors never see the intro overlay (class set by inline script in layout.tsx) */
+.intro-seen #intro-overlay {
+  display: none;
+}
+
 /* Prevent content shift during intro */
 .hero-no-scroll {
   overflow: hidden;

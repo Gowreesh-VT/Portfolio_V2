@@ -1,0 +1,329 @@
+"use client";
+
+import React, { useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { soundManager } from "../utils/SoundEffects";
+
+const HEY = "hey";
+const NAME = "I'm Gowreesh";
+const ROLE_LINES = ["full-stack & devops engineer", "based in chennai"];
+
+const BLOB_DOT = 22;
+const BLOB_CARD = { w: 112, h: 54 };
+const BLOB_ORB = 50;
+
+/** Splits a string into per-letter spans so GSAP can type it in. */
+const Letters = ({ text, className }: { text: string; className: string }) => (
+  <>
+    {text.split("").map((ch, i) => (
+      <span key={i} className={`${className} inline-block`} style={{ opacity: 0 }}>
+        {ch === " " ? " " : ch}
+      </span>
+    ))}
+  </>
+);
+
+/** Locks page scroll while the intro is on screen (Lenis listens for the event). */
+const setScrollLock = (locked: boolean) => {
+  document.documentElement.style.overflow = locked ? "hidden" : "";
+  document.documentElement.dataset.scrollLocked = locked ? "true" : "";
+  window.dispatchEvent(new CustomEvent("scroll-lock-change", { detail: locked }));
+};
+
+interface IntroOverlayProps {
+  /** Fired once the exit wipe has covered the screen — start the hero reveal here. */
+  onEnter: () => void;
+}
+
+export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const exiting = useRef(false);
+  const [done, setDone] = useState(false);
+
+  useGSAP(
+    () => {
+      // Returning visitors skip the intro (the inline script in layout.tsx
+      // already hid the overlay before first paint).
+      if (document.documentElement.classList.contains("intro-seen")) {
+        setDone(true);
+        return;
+      }
+      sessionStorage.setItem("introAnimationPlayed", "true");
+
+      history.scrollRestoration = "manual";
+      window.scrollTo(0, 0);
+      setScrollLock(true);
+
+      gsap.set("#intro-blob", { xPercent: -50, yPercent: -50, transformOrigin: "50% 100%" });
+
+      const tl = gsap.timeline({ delay: 0.35, onComplete: startIdle });
+      tlRef.current = tl;
+
+      // ── Beat 1: the dot drops in and says hey ──────────────────────────
+      tl.fromTo(
+        "#intro-blob",
+        { y: -160, opacity: 0, scaleX: 0.8, scaleY: 1.25 },
+        { y: 0, opacity: 1, duration: 0.42, ease: "power2.in" }
+      )
+        .to("#intro-blob", { scaleX: 1.4, scaleY: 0.65, duration: 0.07, ease: "power1.out" })
+        .to("#intro-blob", { scaleX: 1, scaleY: 1, duration: 0.6, ease: "elastic.out(1, 0.35)" })
+        .fromTo(
+          ".intro-hey-char",
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.3, stagger: 0.06, ease: "back.out(2.4)" },
+          "<"
+        )
+        .fromTo(
+          "#intro-bang",
+          { opacity: 0, y: 10, scale: 0.4 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "back.out(3)" },
+          "-=0.15"
+        )
+
+        // Little hop — anticipation before the transformation
+        .to("#intro-blob", { scaleX: 1.25, scaleY: 0.75, duration: 0.1, ease: "power1.out" }, "+=0.35")
+        .to("#intro-blob", { y: -70, scaleX: 0.55, scaleY: 0.7, duration: 0.3, ease: "power2.out" })
+        .to("#intro-hey", { opacity: 0, y: -8, duration: 0.2, ease: "power1.in" }, "<0.05")
+        .to("#intro-blob", { y: 0, scaleX: 1, scaleY: 1, duration: 0.28, ease: "power2.in" })
+
+        // ── Beat 2: the dot stretches into a card — "I'm Gowreesh" ──────────
+        .to("#intro-blob", {
+          width: BLOB_CARD.w,
+          height: BLOB_CARD.h,
+          borderRadius: 9,
+          duration: 0.5,
+          ease: "back.out(1.7)",
+        })
+        .fromTo("#shape-panel", { xPercent: -100 }, { xPercent: 0, duration: 0.45, ease: "power3.out" }, "<0.05")
+        .fromTo("#shape-moon", { scale: 0 }, { scale: 1, duration: 0.45, ease: "back.out(2)" }, "<0.08")
+        .fromTo("#shape-wedge", { scale: 0, rotate: -90 }, { scale: 1, rotate: 0, duration: 0.5, ease: "back.out(2)" }, "<0.06")
+        .fromTo("#shape-dot", { scale: 0, x: 0, y: -22 }, { scale: 1, duration: 0.4, ease: "back.out(2.5)" }, "<0.06")
+        .fromTo(
+          ".intro-name-char",
+          { opacity: 0, y: 8, scale: 0.6 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.28, stagger: 0.045, ease: "back.out(2)" },
+          "<"
+        )
+
+        // Shapes shuffle around inside the card
+        .to("#shape-dot", { x: -14, y: 4, duration: 0.45, ease: "power3.inOut" }, "+=0.1")
+        .to("#shape-wedge", { rotate: 35, x: -6, duration: 0.45, ease: "power3.inOut" }, "<")
+        .to("#shape-panel", { xPercent: 20, duration: 0.45, ease: "power3.inOut" }, "<")
+        .to("#shape-dot", { x: -26, y: 14, duration: 0.4, ease: "power3.inOut" }, "+=0.05")
+        .to("#shape-moon", { x: 8, duration: 0.4, ease: "power3.inOut" }, "<")
+
+        // ── Beat 3: the card collapses into a glossy orb ────────────────────
+        .to(".intro-shape", { opacity: 0, duration: 0.18 }, "+=0.15")
+        .to("#intro-name", { opacity: 0, y: -6, duration: 0.2 }, "<")
+        .to(
+          "#intro-blob",
+          {
+            width: BLOB_ORB,
+            height: BLOB_ORB,
+            borderRadius: BLOB_ORB / 2,
+            backgroundColor: "#1fd46c",
+            duration: 0.45,
+            ease: "back.inOut(2)",
+          },
+          "<"
+        )
+        .to("#intro-gloss", { opacity: 1, duration: 0.35 }, "<0.15")
+        .fromTo(
+          "#intro-smile",
+          { opacity: 0, x: -16, rotate: -50 },
+          { opacity: 1, x: 0, rotate: 0, duration: 0.7, ease: "back.out(2.2)" },
+          "-=0.1"
+        )
+
+        // ── Beat 4: what I do + the way in ──────────────────────────────────
+        .fromTo(
+          ".intro-role-line",
+          { opacity: 0, y: 10, filter: "blur(6px)" },
+          { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, stagger: 0.15, ease: "power2.out" },
+          "-=0.35"
+        )
+        .fromTo(
+          "#intro-enter",
+          { opacity: 0, scale: 0.7 },
+          { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" },
+          "-=0.25"
+        )
+        .fromTo("#intro-mute", { opacity: 0 }, { opacity: 1, duration: 0.5 }, "<0.1");
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) tl.progress(1);
+
+      function startIdle() {
+        gsap.to("#intro-blob", { y: -5, duration: 1.6, ease: "sine.inOut", repeat: -1, yoyo: true });
+      }
+    },
+    { scope: root }
+  );
+
+  /** Clicking anywhere (or any key) during the animation jumps straight to the gate. */
+  const skipToGate = () => {
+    const tl = tlRef.current;
+    if (tl && tl.progress() < 1) tl.progress(1);
+  };
+
+  const enter = (withSound: boolean) => {
+    if (exiting.current) return;
+    exiting.current = true;
+
+    soundManager.setEnabled(withSound);
+    soundManager.playClick();
+    skipToGate();
+
+    const blob = document.getElementById("intro-blob");
+    if (!blob) return;
+    gsap.killTweensOf(blob);
+
+    // The orb turns cream, then a full-screen clip-path circle grows out of
+    // its centre. Clip-path re-rasterises every frame, so the edge stays crisp
+    // (scaling the 50px orb itself would blur it).
+    const rect = blob.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const coverRadius = Math.hypot(
+      Math.max(cx, window.innerWidth - cx),
+      Math.max(cy, window.innerHeight - cy)
+    );
+    const circle = (r: number) => `circle(${r}px at ${cx}px ${cy}px)`;
+
+    gsap
+      .timeline({
+        onComplete: () => {
+          setScrollLock(false);
+          setDone(true);
+        },
+      })
+      .to(["#intro-copy", "#intro-mute"], { opacity: 0, y: 8, duration: 0.25, ease: "power2.in" })
+      .to(["#intro-gloss", "#intro-smile"], { opacity: 0, duration: 0.2 }, "<")
+      // Anticipation: the orb squashes around its centre and turns cream
+      .to(blob, { transformOrigin: "50% 50%", scaleX: 1.2, scaleY: 0.82, duration: 0.14, ease: "power2.out" }, "<")
+      .to(blob, { backgroundColor: "#f0ede8", duration: 0.25 }, "<")
+      .to(blob, { scaleX: 1, scaleY: 1, duration: 0.14, ease: "power2.in" })
+      // Hand off to the wipe at exactly the orb's size, then grow to cover
+      .set("#intro-wipe", { clipPath: circle(BLOB_ORB / 2), visibility: "visible" })
+      .set(blob, { opacity: 0 })
+      .to("#intro-wipe", { clipPath: circle(coverRadius), duration: 0.85, ease: "expo.inOut" })
+      .call(onEnter, [], "-=0.2")
+      .to(root.current, { opacity: 0, duration: 0.35, ease: "power1.out" });
+  };
+
+  if (done) return null;
+
+  return (
+    <div
+      id="intro-overlay"
+      ref={root}
+      onPointerDown={skipToGate}
+      onKeyDown={skipToGate}
+      className="fixed inset-0 z-[60] overflow-hidden bg-[#0a0a0a] font-sans text-[#f0ede8] select-none"
+      role="dialog"
+      aria-label="Welcome"
+    >
+      {/* Stage — everything lives around the blob's centre point */}
+      <div className="absolute left-1/2 top-[44%] -translate-x-1/2">
+        {/* The shape-shifting blob: dot → card → orb */}
+        <div
+          id="intro-blob"
+          className="absolute left-0 top-0 overflow-hidden"
+          style={{
+            width: BLOB_DOT,
+            height: BLOB_DOT,
+            borderRadius: BLOB_DOT / 2,
+            backgroundColor: "#1d1aff",
+            opacity: 0,
+            willChange: "transform",
+          }}
+        >
+          {/* Card shapes */}
+          <div id="shape-panel" className="intro-shape absolute inset-y-0 left-0 w-1/2 bg-[#7c5cff]" />
+          <div
+            id="shape-moon"
+            className="intro-shape absolute rounded-full bg-[#0c0a4a]"
+            style={{ width: 42, height: 42, left: -14, top: -6 }}
+          />
+          <div
+            id="shape-wedge"
+            className="intro-shape absolute bg-[#ff4d3d]"
+            style={{ width: 30, height: 30, right: 2, bottom: -4, clipPath: "polygon(100% 0, 100% 100%, 0 100%)" }}
+          />
+          <div
+            id="shape-dot"
+            className="intro-shape absolute rounded-full bg-[#1fd46c]"
+            style={{ width: 20, height: 20, left: 62, top: 22 }}
+          />
+
+          {/* Orb gloss + smile */}
+          <div
+            id="intro-gloss"
+            className="absolute inset-0 rounded-full"
+            style={{
+              opacity: 0,
+              background:
+                "radial-gradient(circle at 30% 24%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.45) 12%, transparent 34%), radial-gradient(circle at 50% 45%, transparent 38%, rgba(0,45,20,0.55) 78%, rgba(0,20,8,0.85) 100%)",
+              boxShadow: "inset -4px -6px 10px rgba(0,30,12,0.45)",
+            }}
+          />
+          <svg id="intro-smile" viewBox="0 0 50 50" className="absolute inset-0 h-full w-full" style={{ opacity: 0 }}>
+            <circle cx="20" cy="21" r="2.4" fill="#06301a" />
+            <circle cx="31" cy="21" r="2.4" fill="#06301a" />
+            <path d="M16 28 Q25.5 36 35 28" fill="none" stroke="#06301a" strokeWidth="2.6" strokeLinecap="round" />
+          </svg>
+        </div>
+
+        {/* Text slot under the blob — the hey / name / role layers stack here */}
+        <div className="absolute left-1/2 top-[48px] w-[340px] -translate-x-1/2 text-center">
+          <p id="intro-hey" className="absolute inset-x-0 top-0 text-[17px] font-medium tracking-tight">
+            <Letters text={HEY} className="intro-hey-char" />
+            <span id="intro-bang" className="ml-1 inline-block" style={{ opacity: 0 }}>
+              !
+            </span>
+          </p>
+
+          <p id="intro-name" className="absolute inset-x-0 top-0 text-[15px] font-medium tracking-[0.14em]">
+            <Letters text={NAME} className="intro-name-char" />
+          </p>
+
+          <div id="intro-copy" className="absolute inset-x-0 top-0 flex flex-col items-center">
+            {ROLE_LINES.map((line) => (
+              <p
+                key={line}
+                className="intro-role-line text-[15px] leading-[1.35] tracking-tight"
+                style={{ opacity: 0 }}
+              >
+                {line}
+              </p>
+            ))}
+            <button
+              id="intro-enter"
+              type="button"
+              onClick={() => enter(true)}
+              className="mt-5 flex cursor-pointer items-center gap-2 rounded-full bg-[#f0ede8] px-5 py-2 text-[13px] font-medium text-[#0a0a0a] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1fd46c]"
+              style={{ opacity: 0 }}
+            >
+              enter with sound
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0a0a0a]" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Exit wipe — revealed as a growing circle from the orb's centre */}
+      <div id="intro-wipe" className="absolute inset-0 bg-[#f0ede8]" style={{ visibility: "hidden" }} />
+
+      <button
+        id="intro-mute"
+        type="button"
+        onClick={() => enter(false)}
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 cursor-pointer text-[12px] text-[#f0ede8]/55 underline-offset-4 transition-colors hover:text-[#f0ede8] hover:underline"
+        style={{ opacity: 0 }}
+      >
+        enter without sound
+      </button>
+    </div>
+  );
+}

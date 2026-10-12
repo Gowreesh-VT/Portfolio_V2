@@ -72,7 +72,16 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${inter.variable} ${jetbrainsMono.variable} ${bebasNeue.variable} ${dmSerif.variable} antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Hide the intro overlay before first paint for returning visitors */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(sessionStorage.getItem("introAnimationPlayed"))document.documentElement.classList.add("intro-seen")}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body className="min-h-screen flex flex-col bg-[#0d1117] text-white">
         <SmoothScroll>{children}</SmoothScroll>
       </body>

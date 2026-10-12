@@ -6,12 +6,15 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import HeroCanvas from "./HeroCanvas";
+import IntroOverlay from "./IntroOverlay";
 
 const slides = [
   { role: "Full-Stack Engineer", bgText: "ENGINEER" },
   { role: "DevOps", bgText: "DEVOPS" },
   { role: "Cloud Enthusiast", bgText: "CLOUD" },
 ];
+
+const HERO_NAME = "GOWREESH";
 
 const stats = [
   { label: "Role", value: "Full-Stack + DevOps / Cloud" },
@@ -27,6 +30,7 @@ export default function HeroSection() {
   const [isAnimating, setIsAnimating] = useState(false);
   const currentSlideRef = useRef(0);
   const autoplayTimer = useRef<NodeJS.Timeout | null>(null);
+  const revealTlRef = useRef<gsap.core.Timeline | null>(null);
 
   // Scroll-phase refs (About Section layers)
   const textPhotoRef = useRef<HTMLDivElement>(null);
@@ -67,14 +71,11 @@ export default function HeroSection() {
     if (autoplayTimer.current) clearInterval(autoplayTimer.current);
   };
 
+  // Returning visitors: start cycling roles right away. First visit: the
+  // reveal timeline starts autoplay once the intro hands over.
   useEffect(() => {
-    const hasPlayed = sessionStorage.getItem("introAnimationPlayed");
-    const delay = hasPlayed ? 0 : 3600;
-    const timer = setTimeout(() => startAutoplay(), delay);
-    return () => {
-      clearTimeout(timer);
-      stopAutoplay();
-    };
+    if (document.documentElement.classList.contains("intro-seen")) startAutoplay();
+    return () => stopAutoplay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -82,44 +83,38 @@ export default function HeroSection() {
     () => {
       gsap.registerPlugin(ScrollTrigger);
 
-      // ── INTRO ANIMATION ───────────────────────────────────────────────
-      const hasPlayed = sessionStorage.getItem("introAnimationPlayed");
-      const introTl = gsap.timeline();
-
+      // ── INTRO REVEAL ──────────────────────────────────────────────────
+      // Returning visitors get the final state instantly (set synchronously so
+      // the scroll timeline below never sees the hidden starting state).
+      // First-time visitors get a paused reveal that IntroOverlay plays.
       const navbarEl = document.getElementById("navbar");
       const navItems = document.querySelectorAll("#navbar .nav-item");
 
-      if (hasPlayed) {
-        introTl
-          .set("#hello-screen", { display: "none" })
-          .set("#bg-layer", { backgroundColor: "#f0ede8" })
-          .set("#bg-role-text", { opacity: 1, y: 0 })
-          .set("#hero-name", { opacity: 1, y: 0 })
-          .set("#hero-subtitle", { opacity: 1, y: 0 })
-          .set("#slide-dots", { opacity: 1 });
-        
-        if (navbarEl) introTl.set(navbarEl, { opacity: 1, y: 0 });
-        if (navItems.length > 0) introTl.set(navItems, { opacity: 1, y: 0 });
+      if (document.documentElement.classList.contains("intro-seen")) {
+        gsap.set(["#bg-role-text", "#hero-name", "#hero-subtitle", "#slide-dots"], { opacity: 1, y: 0 });
+        if (navbarEl) gsap.set(navbarEl, { opacity: 1, y: 0 });
+        if (navItems.length > 0) gsap.set(navItems, { opacity: 1, y: 0 });
       } else {
-        sessionStorage.setItem("introAnimationPlayed", "true");
-        introTl
-          .to("#hello-text-svg", { scale: 45, duration: 1.2, ease: "power4.in", transformOrigin: "center center", color: "transparent", stroke: "#e8e3da", strokeWidth: "0.5px" }, 1.2)
-          .to("#bg-layer", { backgroundColor: "#f0ede8", duration: 0.9, ease: "power2.inOut" }, 1.5)
-          .to("#hello-text-svg", { opacity: 0, duration: 0.3 }, 2.1)
-          .set("#hello-screen", { display: "none" }, 2.4);
-
+        const revealTl = gsap.timeline({ paused: true, onComplete: startAutoplay });
+        revealTl
+          .fromTo("#bg-role-text", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }, 0)
+          .set("#hero-name", { opacity: 1 }, 0)
+          // Letters rise one by one from behind their masks, echoing the intro's typing
+          .fromTo(
+            ".hero-name-char",
+            { yPercent: 110, rotate: 6 },
+            { yPercent: 0, rotate: 0, duration: 1.1, stagger: 0.06, ease: "expo.out" },
+            0.1
+          )
+          .fromTo("#hero-subtitle", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }, 0.2)
+          .fromTo("#slide-dots", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0.5);
         if (navbarEl) {
-          introTl.fromTo(navbarEl, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 2.4);
+          revealTl.fromTo(navbarEl, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.3);
         }
         if (navItems.length > 0) {
-          introTl.fromTo(navItems, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, ease: "power2.out" }, 2.6);
+          revealTl.fromTo(navItems, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, ease: "power2.out" }, 0.45);
         }
-
-        introTl
-          .fromTo("#bg-role-text", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }, 2.5)
-          .fromTo("#hero-name", { opacity: 0, y: 100 }, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }, 2.6)
-          .fromTo("#hero-subtitle", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }, 2.7)
-          .fromTo("#slide-dots", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 3.0);
+        revealTlRef.current = revealTl;
       }
 
       // ── MOUSE PARALLAX ────────────────────────────────────────────────
@@ -226,39 +221,15 @@ export default function HeroSection() {
         </svg>
       </div>
 
+      {/* Intro: dot → "hey !" → card → orb → enter */}
+      <IntroOverlay onEnter={() => revealTlRef.current?.play()} />
+
       {/* ── STICKY INNER VIEWPORT ───────────────────────────────── */}
       <div className="sticky top-0 w-full overflow-hidden" style={{ height: "100vh" }}>
 
-        {/* Background Layer — starts dark for intro, transitions to cream */}
-        <div id="bg-layer" className="absolute inset-0 -z-10" style={{ background: "#0a0a0a" }} />
-        {/* Cream base sits on top of the bg-layer once intro is done */}
         <div className="absolute inset-0 -z-20" style={{ background: "#f0ede8" }} />
         {/* Interactive 3D WebGL Constellation Canvas */}
         <HeroCanvas />
-
-        {/* ── INTRO SCREEN ──────────────────────────────────────── */}
-        <div
-          id="hello-screen"
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden pointer-events-none"
-        >
-          <svg
-            id="hello-text-svg"
-            viewBox="0 0 800 200"
-            className="w-full max-w-[80vw] h-auto overflow-visible will-change-transform"
-            style={{ transformOrigin: "center center" }}
-          >
-            <text
-              x="50%"
-              y="50%"
-              dominantBaseline="middle"
-              textAnchor="middle"
-              fill="currentColor"
-              className="font-bebas text-[180px] tracking-widest text-[#e8e3da]"
-            >
-              HELLO
-            </text>
-          </svg>
-        </div>
 
         {/* Scattered Dots */}
         <div id="scattered-dots" className="absolute inset-0 pointer-events-none -z-10">
@@ -307,15 +278,23 @@ export default function HeroSection() {
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <h1
               id="hero-name"
+              aria-label="Gowreesh"
               className="font-bebas text-center leading-none opacity-0"
               style={{
                 fontSize: "clamp(60px, 14vw, 200px)",
                 letterSpacing: "-0.01em",
+                // Per-letter spans can't kern, so kerning is off here and on the
+                // photo-clip layer too — keeps the two names pixel-aligned.
+                fontKerning: "none",
                 willChange: "opacity, transform, font-size, letter-spacing",
                 color: "#1a1a1a",
               }}
             >
-              GOWREESH
+              {HERO_NAME.split("").map((ch, i) => (
+                <span key={i} aria-hidden className="inline-block overflow-hidden align-top">
+                  <span className="hero-name-char inline-block origin-bottom-left">{ch}</span>
+                </span>
+              ))}
             </h1>
           </div>
 
@@ -368,10 +347,11 @@ export default function HeroSection() {
             backgroundClip: "text",
             WebkitTextFillColor: "transparent",
             color: "transparent",
+            fontKerning: "none",
             willChange: "opacity, transform, letter-spacing",
           }}
         >
-          GOWREESH
+          {HERO_NAME}
         </div>
 
         {/* ── SCROLL LAYER 2: Full-bleed portrait (z-20) ───────────── */}

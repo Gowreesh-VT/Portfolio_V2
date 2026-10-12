@@ -36,12 +36,16 @@ class SoundManager {
   }
 
   public toggleSound(): boolean {
-    this.enabled = !this.enabled;
-    if (this.enabled) {
-      this.initCtx();
-      this.playClick();
-    }
+    this.setEnabled(!this.enabled);
+    this.playClick();
     return this.enabled;
+  }
+
+  /** Sets sound on/off and notifies listeners (e.g. the navbar toggle). */
+  public setEnabled(enabled: boolean) {
+    this.enabled = enabled;
+    if (enabled) this.initCtx();
+    window.dispatchEvent(new CustomEvent("sound-change", { detail: enabled }));
   }
 
   public isEnabled(): boolean {

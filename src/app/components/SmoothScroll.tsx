@@ -36,7 +36,16 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
     gsap.ticker.lagSmoothing(0);
 
+    // Pause smooth scrolling while the intro overlay holds the page
+    const onLockChange = (e: Event) => {
+      if ((e as CustomEvent<boolean>).detail) lenis.stop();
+      else lenis.start();
+    };
+    if (document.documentElement.dataset.scrollLocked) lenis.stop();
+    window.addEventListener("scroll-lock-change", onLockChange);
+
     return () => {
+      window.removeEventListener("scroll-lock-change", onLockChange);
       gsap.ticker.remove(tickerUpdate);
       lenis.destroy();
     };
