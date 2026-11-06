@@ -92,7 +92,7 @@ export default function ContactSection() {
         {/* Left Side: Copy & Info */}
         <div className="flex flex-col items-start text-left max-w-lg">
           <p className={`contact-reveal ${mono.className} text-[#58a6ff] text-xs font-bold tracking-widest uppercase mb-4`}>
-            [05] Next Steps
+            [07] Next Steps
           </p>
           
           <h2 className={`contact-reveal ${bebasNeue.className} text-[12vw] md:text-[7vw] leading-[0.85] mb-6`}>

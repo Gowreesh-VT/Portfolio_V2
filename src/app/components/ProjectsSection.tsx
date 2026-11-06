@@ -266,7 +266,7 @@ export default function ProjectsSection() {
       {/* Header Label */}
       <div className="absolute top-8 left-6 md:left-10 z-20 pointer-events-none">
         <h3 className="font-mono text-xs font-bold uppercase tracking-[0.25em] text-[#58a6ff]">
-          [04] Projects Section · Selected Works
+          [06] Projects Section · Selected Works
         </h3>
       </div>
 

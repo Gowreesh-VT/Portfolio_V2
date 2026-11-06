@@ -4,6 +4,7 @@ import AboutJourneySection from "./components/AboutJourneySection";
 import TechStackSection from "./components/TechStackSection";
 import ProjectsSection from "./components/ProjectsSection";
 import CertificatesSection from "./components/CertificatesSection";
+import ActivitySection from "./components/ActivitySection";
 import ContactSection from "./components/ContactSection";
 import Footer from "./components/Footer";
 
@@ -15,6 +16,7 @@ export default function Home() {
       <AboutJourneySection />
       <TechStackSection />
       <CertificatesSection />
+      <ActivitySection />
       <ProjectsSection />
       <ContactSection />
       <Footer />
