@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -42,6 +43,15 @@ function Heatmap({
     const el = scrollRef.current;
     if (el) el.scrollLeft = el.scrollWidth;
   }, []);
+
+  // Hide the tooltip on scroll so it never floats away from its cell
+  useEffect(() => {
+    if (!tip) return;
+    const hide = () => setTip(null);
+    const events = ["scroll", "wheel", "touchmove"] as const;
+    events.forEach((ev) => window.addEventListener(ev, hide, { passive: true }));
+    return () => events.forEach((ev) => window.removeEventListener(ev, hide));
+  }, [tip]);
 
   // Month labels: put a label above the first week that starts in a new month
   const monthLabels = useMemo(() => {
@@ -125,14 +135,18 @@ function Heatmap({
         <span className="ml-1">More</span>
       </div>
 
-      {tip && (
-        <div
-          className="fixed z-[70] pointer-events-none -translate-x-1/2 -translate-y-full -mt-2 whitespace-nowrap rounded-md bg-white text-black text-[11px] font-medium px-2.5 py-1.5 shadow-xl"
-          style={{ left: tip.x, top: tip.y - 6 }}
-        >
-          {tip.text}
-        </div>
-      )}
+      {/* Portal to <body>: the card's backdrop-filter/transform would otherwise
+          become the containing block for `position: fixed` and offset the tooltip. */}
+      {tip &&
+        createPortal(
+          <div
+            className="fixed z-[70] pointer-events-none -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-white text-black text-[11px] font-medium px-2.5 py-1.5 shadow-xl"
+            style={{ left: tip.x, top: tip.y - 8 }}
+          >
+            {tip.text}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
