@@ -39,16 +39,16 @@ export default function Header() {
       id="navbar"
       className="fixed top-6 left-1/2 -translate-x-1/2 flex items-center justify-between px-6 py-3 rounded-full bg-black/60 border border-white/10 backdrop-blur-md shadow-xl text-white/90 opacity-0 pointer-events-auto z-50 w-[92vw] md:w-auto md:gap-8"
     >
-      <div className="font-bold text-sm tracking-widest uppercase nav-item">
+      <div className="hidden sm:block font-bold text-sm tracking-widest uppercase nav-item whitespace-nowrap">
         Gowreesh
       </div>
-      <div className="flex gap-4 md:gap-6 text-[12px] md:text-[13px] font-medium nav-item">
+      <div className="flex gap-3 sm:gap-4 md:gap-6 text-[12px] md:text-[13px] font-medium nav-item">
         {navItems.map((item) => (
           <a
             key={item.label}
             href={item.href}
             onClick={(e) => handleScroll(e, item.href)}
-            className="hover:text-white/70 transition-colors relative group"
+            className="whitespace-nowrap hover:text-white/70 transition-colors relative group"
           >
             {item.label}
             <span className="absolute bottom-[-4px] left-0 w-full h-[1.5px] bg-[#58a6ff] scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></span>
