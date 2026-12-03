@@ -1,9 +1,38 @@
-# 🚀 Gowreesh Portfolio V2 (Next.js + Docker + AWS EC2)
+# 🚀 Gowreesh Portfolio V2
 
-A modern, high-performance portfolio website built with **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4**, **Three.js**, **GSAP**, and **Framer Motion**. Fully containerized with **Docker** and ready for deployment on **AWS EC2**.
+The source for my personal portfolio, [gowreesh.me](https://gowreesh.me). It is built with **Next.js 16 (App Router)**, **React 19**, **TypeScript** and **Tailwind CSS v4**, with motion powered by **GSAP**, **Framer Motion**, **Three.js** and **Lenis**. It ships as a **Docker** container that can be deployed to **AWS EC2**.
 
 ---
 
+## ✨ Features
+
+- **Animated intro**: a dot → card → orb sequence leading into the hero, skipped on repeat visits in the same browser session.
+- **Story & Journey**: a timeline of education and experience.
+- **Tech Stack pipeline**: a scroll-driven Code → Build → Test → Deploy → Live walkthrough over a Three.js tunnel, with a vertical layout on mobile.
+- **Certificates**: featured badges plus filtering by issuer.
+- **Live activity**: GitHub contribution and LeetCode submission heatmaps with streaks and solve stats, refreshed hourly. No API keys needed.
+- **Projects**: selected works.
+- **Contact form**: sends email through Gmail with Nodemailer, with input validation, HTML escaping and a per-IP rate limit (5 messages per 10 minutes).
+- **Polish**: smooth scrolling, interface sounds and a downloadable résumé.
+
+---
+
+## 🗂️ Project Structure
+
+```text
+src/app/
+├── api/contact/route.ts   # Contact form endpoint
+├── components/            # Page sections and UI
+├── lib/activity.ts        # GitHub + LeetCode data fetching
+├── utils/SoundEffects.ts  # Interface sounds
+├── layout.tsx             # Fonts, metadata, smooth scroll
+└── page.tsx               # Section order
+public/                    # Images and Resume.pdf
+```
+
+To show your own activity, change `GITHUB_USERNAME` and `LEETCODE_USERNAME` in [`src/app/lib/activity.ts`](src/app/lib/activity.ts).
+
+---
 
 ## 📋 Table of Contents
 1. [💻 Local Development & Testing](#-local-development--testing)
@@ -13,9 +42,13 @@ A modern, high-performance portfolio website built with **Next.js 16 (App Router
 5. [🎉 Accessing Your Live Website](#-accessing-your-live-website)
 6. [🛠️ Maintenance & Useful Commands](#️-maintenance--useful-commands)
 
+For HTTPS with Nginx and Let's Encrypt, or deploying through a container registry, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ---
 
 ## 💻 Local Development & Testing
+
+**Requirements:** Node.js 20.9 or later and npm.
 
 ### 1. Clone Repository & Install Dependencies
 ```bash
@@ -25,21 +58,26 @@ npm install
 ```
 
 ### 2. Set Up Local Environment Variables
-Create a `.env` file in the root folder:
-```bash
-cp .env.example .env
-```
-Edit `.env` to include your Nodemailer credentials for the contact form:
+Create a `.env` file in the root folder with the Gmail credentials used by the contact form:
 ```env
 EMAIL_USER=your-gmail-address@gmail.com
 EMAIL_PASS=your-gmail-app-password
 ```
+Messages are sent from and delivered to `EMAIL_USER`. The rest of the site works without these.
 
 ### 3. Run Development Server
 ```bash
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Other Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run build` | Create a production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | Run ESLint |
 
 ---
 
