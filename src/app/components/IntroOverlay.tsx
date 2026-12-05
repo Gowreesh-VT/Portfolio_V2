@@ -9,6 +9,17 @@ const HEY = "hey";
 const NAME = "I'm Gowreesh";
 const ROLE_LINES = ["i build and ship things", "full-stack, devops, cloud"];
 
+/** The middle beat: the blob takes a new shape for each word. */
+const VERBS = [
+  { word: "i design.", shape: { width: 54, height: 54, borderRadius: 12, backgroundColor: "#1d1aff" } },
+  { word: "i build.", shape: { width: 120, height: 34, borderRadius: 17, backgroundColor: "#ff4d3d" } },
+  { word: "i ship.", shape: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#7c5cff" } },
+];
+
+/** Colours for the finale burst and the dots that stay in orbit. */
+const SPARKS = ["#1fd46c", "#7c5cff", "#ff4d3d", "#f0ede8", "#1fd46c", "#7c5cff", "#ff4d3d", "#f0ede8"];
+const ORBIT = ["#7c5cff", "#ff4d3d", "#f0ede8"];
+
 const BLOB_DOT = 22;
 const BLOB_CARD = { w: 112, h: 54 };
 const BLOB_ORB = 50;
@@ -40,6 +51,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
   const root = useRef<HTMLDivElement>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const exiting = useRef(false);
+  const idleRef = useRef<gsap.core.Animation[]>([]);
   const [done, setDone] = useState(false);
 
   useGSAP(
@@ -114,9 +126,20 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
         .to("#shape-dot", { x: -26, y: 14, duration: 0.4, ease: "power3.inOut" }, "+=0.05")
         .to("#shape-moon", { x: 8, duration: 0.4, ease: "power3.inOut" }, "<")
 
-        // ── Beat 3: the card collapses into a glossy orb ────────────────────
-        .to(".intro-shape", { opacity: 0, duration: 0.18 }, "+=0.15")
+        // ── Beat 3: one shape per verb ─────────────────────────────────────
+        .to(".intro-shape", { opacity: 0, duration: 0.18 }, "+=0.35")
         .to("#intro-name", { opacity: 0, y: -6, duration: 0.2 }, "<")
+        .set("#intro-blob", { transformOrigin: "50% 50%" });
+
+      VERBS.forEach(({ shape }, i) => {
+        const word = `#intro-verb-${i}`;
+        tl.to("#intro-blob", { ...shape, rotate: (i + 1) * 180, duration: 0.55, ease: "back.out(1.8)" })
+          .fromTo(word, { opacity: 0, y: 14, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "power2.out" }, "<0.08")
+          .to(word, { opacity: 0, y: -12, filter: "blur(6px)", duration: 0.22, ease: "power1.in" }, "+=0.35");
+      });
+
+      tl
+        // ── Beat 4: it all collapses into a glossy orb ──────────────────────
         .to(
           "#intro-blob",
           {
@@ -124,11 +147,12 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
             height: BLOB_ORB,
             borderRadius: BLOB_ORB / 2,
             backgroundColor: "#1fd46c",
-            duration: 0.45,
+            rotate: 720,
+            duration: 0.55,
             ease: "back.inOut(2)",
-          },
-          "<"
+          }
         )
+        .set("#intro-blob", { rotate: 0, transformOrigin: "50% 100%" })
         .to("#intro-gloss", { opacity: 1, duration: 0.35 }, "<0.15")
         .fromTo(
           "#intro-smile",
@@ -137,7 +161,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
           "-=0.1"
         )
 
-        // ── Beat 4: what I do + the way in ──────────────────────────────────
+        // ── Beat 5: what I do + the way in ──────────────────────────────────
         .fromTo(
           ".intro-role-line",
           { opacity: 0, y: 10, filter: "blur(6px)" },
@@ -150,12 +174,50 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
           { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" },
           "-=0.25"
         )
-        .fromTo("#intro-mute", { opacity: 0 }, { opacity: 1, duration: 0.5 }, "<0.1");
+        .fromTo("#intro-mute", { opacity: 0 }, { opacity: 1, duration: 0.5 }, "<0.1")
 
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) tl.progress(1);
+        // ── Beat 6: celebration — ring, burst, wink, dots fall into orbit ───
+        .to("#intro-blob", { scale: 1.18, duration: 0.18, ease: "power2.out" }, "+=0.1")
+        .fromTo(
+          "#intro-ring",
+          { scale: 1, opacity: 0.9 },
+          { scale: 4, opacity: 0, duration: 0.9, ease: "power2.out", immediateRender: false },
+          "<"
+        )
+        .fromTo(
+          ".intro-spark",
+          { x: 0, y: 0, scale: 1, opacity: 1 },
+          {
+            x: (i) => Math.cos((i / SPARKS.length) * Math.PI * 2) * 86,
+            y: (i) => Math.sin((i / SPARKS.length) * Math.PI * 2) * 86,
+            scale: 0,
+            duration: 0.85,
+            ease: "power2.out",
+            immediateRender: false,
+          },
+          "<"
+        )
+        .to("#intro-blob", { scale: 1, duration: 0.5, ease: "elastic.out(1, 0.4)" }, "<0.18")
+        .to("#intro-eye-right", { scaleY: 0.1, transformOrigin: "50% 50%", duration: 0.1, repeat: 1, yoyo: true }, "<0.15")
+        .fromTo(
+          ".intro-orbit-dot",
+          { scale: 0, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.4, stagger: 0.1, ease: "back.out(3)" },
+          "<"
+        );
+
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reducedMotion) tl.progress(1);
 
       function startIdle() {
-        gsap.to("#intro-blob", { y: -5, duration: 1.6, ease: "sine.inOut", repeat: -1, yoyo: true });
+        if (reducedMotion) return;
+        idleRef.current = [
+          gsap.to("#intro-blob", { y: -5, duration: 1.6, ease: "sine.inOut", repeat: -1, yoyo: true }),
+          gsap.to("#intro-orbit", { rotate: 360, duration: 9, ease: "none", repeat: -1 }),
+          gsap
+            .timeline({ repeat: -1, repeatDelay: 2.6, delay: 1.4 })
+            .to(".intro-eye", { scaleY: 0.1, transformOrigin: "50% 50%", duration: 0.09, repeat: 1, yoyo: true }),
+        ];
       }
     },
     { scope: root }
@@ -179,6 +241,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
     const blob = document.getElementById("intro-blob");
     if (!blob) return;
     gsap.killTweensOf(blob);
+    idleRef.current.forEach((animation) => animation.kill());
 
     // The orb turns cream, then a full-screen clip-path circle grows out of
     // its centre. Clip-path re-rasterises every frame, so the edge stays crisp
@@ -200,6 +263,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
         },
       })
       .to(["#intro-copy", "#intro-mute"], { opacity: 0, y: 8, duration: 0.25, ease: "power2.in" })
+      .to("#intro-orbit", { scale: 0, opacity: 0, duration: 0.3, ease: "back.in(2)" }, "<")
       .to(["#intro-gloss", "#intro-smile"], { opacity: 0, duration: 0.2 }, "<")
       // Anticipation: the orb squashes around its centre and turns cream
       .to(blob, { transformOrigin: "50% 50%", scaleX: 1.2, scaleY: 0.82, duration: 0.14, ease: "power2.out" }, "<")
@@ -227,7 +291,31 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
     >
       {/* Stage — everything lives around the blob's centre point */}
       <div className="absolute left-1/2 top-[44%] -translate-x-1/2">
-        {/* The shape-shifting blob: dot → card → orb */}
+        {/* Finale ring, burst and orbit — all centred on the blob */}
+        <div
+          id="intro-ring"
+          className="pointer-events-none absolute rounded-full border border-[#1fd46c]"
+          style={{ width: BLOB_ORB, height: BLOB_ORB, left: -BLOB_ORB / 2, top: -BLOB_ORB / 2, opacity: 0 }}
+        />
+        {SPARKS.map((color, i) => (
+          <span
+            key={i}
+            className="intro-spark pointer-events-none absolute -left-1 -top-1 h-2 w-2 rounded-full"
+            style={{ backgroundColor: color, opacity: 0 }}
+          />
+        ))}
+        <div id="intro-orbit" className="pointer-events-none absolute left-0 top-0 h-0 w-0">
+          {ORBIT.map((color, i) => (
+            <div key={i} className="absolute" style={{ transform: `rotate(${(i * 360) / ORBIT.length - 90}deg)` }}>
+              <span
+                className="intro-orbit-dot absolute -top-[3px] left-[38px] h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: color, opacity: 0 }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* The shape-shifting blob: dot → card → shapes → orb */}
         <div
           id="intro-blob"
           className="absolute left-0 top-0 overflow-hidden"
@@ -270,8 +358,8 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
             }}
           />
           <svg id="intro-smile" viewBox="0 0 50 50" className="absolute inset-0 h-full w-full" style={{ opacity: 0 }}>
-            <circle cx="20" cy="21" r="2.4" fill="#06301a" />
-            <circle cx="31" cy="21" r="2.4" fill="#06301a" />
+            <circle className="intro-eye" cx="20" cy="21" r="2.4" fill="#06301a" />
+            <circle id="intro-eye-right" className="intro-eye" cx="31" cy="21" r="2.4" fill="#06301a" />
             <path d="M16 28 Q25.5 36 35 28" fill="none" stroke="#06301a" strokeWidth="2.6" strokeLinecap="round" />
           </svg>
         </div>
@@ -288,6 +376,17 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
           <p id="intro-name" className="absolute inset-x-0 top-0 text-[15px] font-medium tracking-[0.14em]">
             <Letters text={NAME} className="intro-name-char" />
           </p>
+
+          {VERBS.map(({ word }, i) => (
+            <p
+              key={word}
+              id={`intro-verb-${i}`}
+              className="pointer-events-none absolute inset-x-0 top-0 text-[17px] font-medium tracking-tight"
+              style={{ opacity: 0 }}
+            >
+              {word}
+            </p>
+          ))}
 
           <div id="intro-copy" className="absolute inset-x-0 top-0 flex flex-col items-center">
             {ROLE_LINES.map((line) => (
