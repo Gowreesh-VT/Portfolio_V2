@@ -27,6 +27,8 @@ export default function HeroSection() {
   const container = useRef<HTMLDivElement>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
+  // The optimized portrait URL the browser picked, reused by the photo-clip name
+  const [portraitSrc, setPortraitSrc] = useState("");
   const currentSlideRef = useRef(0);
   const autoplayTimer = useRef<NodeJS.Timeout | null>(null);
   const revealTlRef = useRef<gsap.core.Timeline | null>(null);
@@ -324,7 +326,7 @@ export default function HeroSection() {
             letterSpacing: "-0.01em",
             lineHeight: 1,
             userSelect: "none",
-            backgroundImage: "url('/images/edited-photo.png')",
+            backgroundImage: portraitSrc ? `url("${portraitSrc}")` : undefined,
             backgroundSize: "cover",
             backgroundPosition: "center 15%",
             WebkitBackgroundClip: "text",
@@ -350,6 +352,7 @@ export default function HeroSection() {
             fill
             priority
             sizes="100vw"
+            onLoad={(e) => setPortraitSrc(e.currentTarget.currentSrc)}
             style={{ objectFit: "cover", objectPosition: "center 15%" }}
           />
           {/* Gradient for bio legibility */}
