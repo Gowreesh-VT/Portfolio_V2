@@ -20,6 +20,12 @@ const VERBS = [
 const SPARKS = ["#1fd46c", "#7c5cff", "#ff4d3d", "#f0ede8", "#1fd46c", "#7c5cff", "#ff4d3d", "#f0ede8"];
 const ORBIT = ["#7c5cff", "#ff4d3d", "#f0ede8"];
 
+/** Faint code symbols drifting in the background: [symbol, left %, top %, size px]. */
+const GLYPHS: [string, number, number, number][] = [
+  ["{ }", 12, 18, 22], ["</>", 82, 14, 20], ["=>", 22, 72, 18], ["#", 74, 66, 24],
+  ["$_", 8, 46, 18], ["&&", 90, 42, 18], ["[ ]", 34, 12, 16], ["//", 64, 84, 20],
+];
+
 const BLOB_DOT = 22;
 const BLOB_CARD = { w: 112, h: 54 };
 const BLOB_ORB = 50;
@@ -52,6 +58,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const exiting = useRef(false);
   const idleRef = useRef<gsap.core.Animation[]>([]);
+  const flipRef = useRef<gsap.core.Timeline | null>(null);
   const [done, setDone] = useState(false);
 
   useGSAP(
@@ -206,8 +213,22 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
           "<"
         );
 
+      // Background symbols fade in early, then keep drifting
+      tl.fromTo(".intro-glyph", { opacity: 0, scale: 0.4 }, { opacity: 0.16, scale: 1, duration: 0.8, stagger: 0.18, ease: "back.out(2)" }, 0.6);
+
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reducedMotion) tl.progress(1);
+      else
+        gsap.utils.toArray<HTMLElement>(".intro-glyph").forEach((glyph, i) => {
+          gsap.to(glyph, {
+            y: i % 2 ? 22 : -22,
+            rotate: i % 2 ? -14 : 14,
+            duration: 2.4 + (i % 3) * 0.6,
+            ease: "sine.inOut",
+            repeat: -1,
+            yoyo: true,
+          });
+        });
 
       function startIdle() {
         if (reducedMotion) return;
@@ -229,6 +250,56 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
     if (tl && tl.progress() < 1) tl.progress(1);
   };
 
+  /** True once the intro has settled and the orb is free to react. */
+  const canReact = () =>
+    !exiting.current &&
+    tlRef.current?.progress() === 1 &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** The orb's face looks towards the cursor. */
+  const lookAt = (e: React.PointerEvent) => {
+    const blob = document.getElementById("intro-blob");
+    if (!blob || !canReact()) return;
+    const rect = blob.getBoundingClientRect();
+    const dx = e.clientX - (rect.left + rect.width / 2);
+    const dy = e.clientY - (rect.top + rect.height / 2);
+    const reach = Math.min(1, Math.hypot(dx, dy) / 160);
+    const angle = Math.atan2(dy, dx);
+    gsap.to(".intro-face", {
+      x: Math.cos(angle) * 5 * reach,
+      y: Math.sin(angle) * 4 * reach,
+      duration: 0.35,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  };
+
+  /** The orb perks up while the enter button is hovered. */
+  const setExcited = (excited: boolean) => {
+    if (!canReact()) return;
+    gsap.to("#intro-blob", {
+      scale: excited ? 1.25 : 1,
+      duration: 0.6,
+      ease: "elastic.out(1, 0.4)",
+      overwrite: "auto",
+    });
+    gsap.to("#intro-orbit", { scale: excited ? 1.35 : 1, duration: 0.4, ease: "back.out(2)" });
+  };
+
+  /** Easter egg: clicking the orb makes it do a flip. */
+  const flip = () => {
+    if (!canReact() || flipRef.current?.isActive()) return;
+    soundManager.playHover();
+    flipRef.current = gsap
+      .timeline()
+      .set("#intro-blob", { transformOrigin: "50% 50%" })
+      .to("#intro-blob", { yPercent: -160, rotate: 180, duration: 0.32, ease: "power2.out" })
+      .to("#intro-blob", { yPercent: -50, rotate: 360, duration: 0.32, ease: "power2.in" })
+      .set("#intro-blob", { rotate: 0, transformOrigin: "50% 100%" })
+      .to("#intro-blob", { scaleX: 1.3, scaleY: 0.72, duration: 0.08 })
+      .to("#intro-blob", { scaleX: 1, scaleY: 1, duration: 0.5, ease: "elastic.out(1, 0.35)" });
+  };
+
   const enter = (withSound: boolean) => {
     if (exiting.current) return;
     exiting.current = true;
@@ -240,6 +311,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
 
     const blob = document.getElementById("intro-blob");
     if (!blob) return;
+    flipRef.current?.progress(1).kill();
     gsap.killTweensOf(blob);
     idleRef.current.forEach((animation) => animation.kill());
 
@@ -285,10 +357,23 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
       ref={root}
       onPointerDown={skipToGate}
       onKeyDown={skipToGate}
+      onPointerMove={lookAt}
       className="fixed inset-0 z-[60] overflow-hidden bg-[#0a0a0a] font-sans text-[#f0ede8] select-none"
       role="dialog"
       aria-label="Welcome"
     >
+      {/* Drifting background symbols */}
+      {GLYPHS.map(([symbol, left, top, size]) => (
+        <span
+          key={symbol}
+          aria-hidden
+          className="intro-glyph pointer-events-none absolute font-mono text-[#f0ede8]"
+          style={{ left: `${left}%`, top: `${top}%`, fontSize: size, opacity: 0 }}
+        >
+          {symbol}
+        </span>
+      ))}
+
       {/* Stage — everything lives around the blob's centre point */}
       <div className="absolute left-1/2 top-[44%] -translate-x-1/2">
         {/* Finale ring, burst and orbit — all centred on the blob */}
@@ -318,7 +403,8 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
         {/* The shape-shifting blob: dot → card → shapes → orb */}
         <div
           id="intro-blob"
-          className="absolute left-0 top-0 overflow-hidden"
+          onClick={flip}
+          className="absolute left-0 top-0 cursor-pointer overflow-hidden"
           style={{
             width: BLOB_DOT,
             height: BLOB_DOT,
@@ -358,9 +444,11 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
             }}
           />
           <svg id="intro-smile" viewBox="0 0 50 50" className="absolute inset-0 h-full w-full" style={{ opacity: 0 }}>
-            <circle className="intro-eye" cx="20" cy="21" r="2.4" fill="#06301a" />
-            <circle id="intro-eye-right" className="intro-eye" cx="31" cy="21" r="2.4" fill="#06301a" />
-            <path d="M16 28 Q25.5 36 35 28" fill="none" stroke="#06301a" strokeWidth="2.6" strokeLinecap="round" />
+            <g className="intro-face">
+              <circle className="intro-eye" cx="20" cy="21" r="2.4" fill="#06301a" />
+              <circle id="intro-eye-right" className="intro-eye" cx="31" cy="21" r="2.4" fill="#06301a" />
+              <path d="M16 28 Q25.5 36 35 28" fill="none" stroke="#06301a" strokeWidth="2.6" strokeLinecap="round" />
+            </g>
           </svg>
         </div>
 
@@ -402,6 +490,8 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
               id="intro-enter"
               type="button"
               onClick={() => enter(true)}
+              onPointerEnter={() => setExcited(true)}
+              onPointerLeave={() => setExcited(false)}
               className="mt-5 flex cursor-pointer items-center gap-2 rounded-full bg-[#f0ede8] px-5 py-2 text-[13px] font-medium text-[#0a0a0a] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1fd46c]"
               style={{ opacity: 0 }}
             >
