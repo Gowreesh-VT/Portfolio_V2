@@ -173,6 +173,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
 
     soundManager.setEnabled(withSound);
     soundManager.playClick();
+    soundManager.playWhoosh();
     skipToGate();
 
     const blob = document.getElementById("intro-blob");

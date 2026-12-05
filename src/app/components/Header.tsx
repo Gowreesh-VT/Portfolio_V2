@@ -1,17 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { soundManager } from '../utils/SoundEffects';
 
-export default function Header() {
-  const [isSoundOn, setIsSoundOn] = useState(soundManager.isEnabled());
+const subscribeToSound = (onChange: () => void) => {
+  window.addEventListener("sound-change", onChange);
+  return () => window.removeEventListener("sound-change", onChange);
+};
 
-  // Stay in sync when sound is changed elsewhere (e.g. the intro's enter buttons)
-  useEffect(() => {
-    const onSoundChange = (e: Event) => setIsSoundOn((e as CustomEvent<boolean>).detail);
-    window.addEventListener("sound-change", onSoundChange);
-    return () => window.removeEventListener("sound-change", onSoundChange);
-  }, []);
+export default function Header() {
+  // Stays in sync when sound is changed elsewhere (e.g. the intro's enter buttons)
+  const isSoundOn = useSyncExternalStore(
+    subscribeToSound,
+    () => soundManager.isEnabled(),
+    () => true
+  );
 
   const navItems = [
     { label: "Home", href: "#hero-section" },
@@ -22,7 +25,6 @@ export default function Header() {
 
   const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
-    soundManager.playClick();
     const target = document.querySelector(href);
     if (target) {
       target.scrollIntoView({ behavior: "smooth" });
@@ -30,8 +32,7 @@ export default function Header() {
   };
 
   const toggleSoundHandler = () => {
-    const active = soundManager.toggleSound();
-    setIsSoundOn(active);
+    soundManager.toggleSound();
   };
 
   return (

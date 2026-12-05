@@ -5,7 +5,6 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Bebas_Neue, Inter, JetBrains_Mono } from "next/font/google";
-import { soundManager } from "../utils/SoundEffects";
 
 const bebasNeue = Bebas_Neue({ weight: "400", subsets: ["latin"] });
 const inter = Inter({ subsets: ["latin"] });
@@ -119,7 +118,6 @@ export default function ContactSection() {
                 type="button"
                 onClick={() => {
                   navigator.clipboard.writeText("vt.gowreesh43@gmail.com");
-                  soundManager.playClick();
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2500);
                 }}
