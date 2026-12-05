@@ -7,7 +7,7 @@ import { soundManager } from "../utils/SoundEffects";
 
 const HEY = "hey";
 const NAME = "I'm Gowreesh";
-const ROLE_LINES = ["full-stack & devops engineer", "based in chennai"];
+const ROLE_LINES = ["i build and ship things", "full-stack, devops, cloud"];
 
 const BLOB_DOT = 22;
 const BLOB_CARD = { w: 112, h: 54 };
@@ -306,7 +306,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
               className="mt-5 flex cursor-pointer items-center gap-2 rounded-full bg-[#f0ede8] px-5 py-2 text-[13px] font-medium text-[#0a0a0a] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1fd46c]"
               style={{ opacity: 0 }}
             >
-              enter with sound
+              come on in
               <span className="h-1.5 w-1.5 rounded-full bg-[#0a0a0a]" />
             </button>
           </div>
@@ -323,7 +323,7 @@ export default function IntroOverlay({ onEnter }: IntroOverlayProps) {
         className="absolute bottom-8 left-1/2 -translate-x-1/2 cursor-pointer text-[12px] text-[#f0ede8]/55 underline-offset-4 transition-colors hover:text-[#f0ede8] hover:underline"
         style={{ opacity: 0 }}
       >
-        enter without sound
+        enter on mute
       </button>
     </div>
   );
