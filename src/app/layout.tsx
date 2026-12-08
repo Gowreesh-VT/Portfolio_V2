@@ -58,9 +58,6 @@ export const metadata: Metadata = {
       "Portfolio of Gowreesh VT, a Full-Stack Engineer, DevOps, and Cloud Enthusiast from IIT Madras × VIT Chennai.",
     images: ["/images/edited-photo.png"],
   },
-  icons: {
-    icon: "/favicon.ico",
-  },
 };
 
 export default function RootLayout({
