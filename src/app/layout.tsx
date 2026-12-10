@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Bebas_Neue, DM_Serif_Display } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "./components/SmoothScroll";
@@ -58,6 +58,12 @@ export const metadata: Metadata = {
       "Portfolio of Gowreesh VT, a Full-Stack Engineer, DevOps, and Cloud Enthusiast from IIT Madras × VIT Chennai.",
     images: ["/images/edited-photo.png"],
   },
+};
+
+// The design sets its own light and dark sections, so ask browsers not to
+// recolour it when the phone is in dark mode.
+export const viewport: Viewport = {
+  colorScheme: "only light",
 };
 
 export default function RootLayout({

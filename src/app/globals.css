@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Opt out of forced dark mode (Chrome auto-dark, Samsung Internet). Samsung is
+   reported to look for the answer inside the dark-preference query too. */
+:root {
+  color-scheme: only light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: only light;
+  }
+}
+
 :root {
   --bg: #0d1117;
   --accent: #58a6ff;

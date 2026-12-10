@@ -355,16 +355,17 @@ export default function HeroSection() {
             onLoad={(e) => setPortraitSrc(e.currentTarget.currentSrc)}
             style={{ objectFit: "cover", objectPosition: "center 15%" }}
           />
-          {/* Gradient for bio legibility */}
+          {/* Gradient for bio legibility. A flat colour faded by a mask, not a
+              colour gradient: forced dark modes recolour backgrounds and text
+              but not gradients, which would leave light text on a light fade. */}
           <div
             className="absolute inset-0"
             style={{
-              background: `linear-gradient(to top,
-                #f0ede8 0%,
-                rgba(240,237,232,0.82) 22%,
-                rgba(240,237,232,0.20) 52%,
-                transparent 75%
-              )`,
+              backgroundColor: "#f0ede8",
+              maskImage:
+                "linear-gradient(to top, #000 0%, rgba(0,0,0,0.82) 22%, rgba(0,0,0,0.2) 52%, transparent 75%)",
+              WebkitMaskImage:
+                "linear-gradient(to top, #000 0%, rgba(0,0,0,0.82) 22%, rgba(0,0,0,0.2) 52%, transparent 75%)",
             }}
           />
         </div>
